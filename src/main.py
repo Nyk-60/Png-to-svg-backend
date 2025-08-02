@@ -15,22 +15,29 @@ app.config['SECRET_KEY'] = 'asdf#FGSgvasgf$5$WGT'
 # CORS ayarları
 CORS(app)
 
+# Blueprint kayıtları
 app.register_blueprint(user_bp, url_prefix='/api')
 app.register_blueprint(image_converter_bp)
 
-# uncomment if you need to use database
-app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{os.path.join(os.path.dirname(__file__), 'database', 'app.db')}"
+# ---- DATABASE SETTINGS FOR RENDER ----
+# SQLite dosyasını /tmp içinde tutuyoruz (Render ephemeral filesystem için)
+db_path = os.path.join('/tmp', 'app.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{db_path}"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
 db.init_app(app)
+
+# Tabloları oluştur
 with app.app_context():
     db.create_all()
 
+# ---- STATIC FILE SERVING ----
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')
 def serve(path):
     static_folder_path = app.static_folder
     if static_folder_path is None:
-            return "Static folder not configured", 404
+        return "Static folder not configured", 404
 
     if path != "" and os.path.exists(os.path.join(static_folder_path, path)):
         return send_from_directory(static_folder_path, path)
